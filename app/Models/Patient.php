@@ -45,9 +45,9 @@ class Patient extends Model
         return $this->hasOne(MedicalRecord::class)->latestOfMany();
     }
 
-    public function categoryLabel(): string
+    public function categoryLabel(?string $category = null): string
     {
-        return match ($this->kategori_pasien) {
+        return match ($category ?? $this->kategori_pasien) {
             'anak' => 'Anak-anak',
             default => 'Dewasa',
         };

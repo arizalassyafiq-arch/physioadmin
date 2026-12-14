@@ -16,6 +16,7 @@ class MedicalRecord extends Model
         'examined_at',
         'jadwal_terapis',
         'patient_age_at_visit',
+        'patient_category_at_visit',
         'pediatric_data',
         'keluhan_utama',
         'riwayat_penyakit_sekarang',
@@ -70,6 +71,15 @@ class MedicalRecord extends Model
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    public function categoryAtVisit(): string
+    {
+        if ($this->patient_category_at_visit !== null) {
+            return $this->patient_category_at_visit;
+        }
+
+        return $this->pediatric_data !== null ? 'anak' : ($this->patient?->kategori_pasien ?? 'dewasa');
     }
 
     public function interventions(): HasMany

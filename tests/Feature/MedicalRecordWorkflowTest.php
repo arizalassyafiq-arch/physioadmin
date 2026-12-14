@@ -18,6 +18,8 @@ class MedicalRecordWorkflowTest extends TestCase
 
     public function test_new_patient_is_persisted_when_identity_is_saved_before_medical_record(): void
     {
+        $this->travelTo(Carbon::parse('2026-06-16 10:00:00'));
+
         $admin = User::factory()->create();
 
         $this->actingAs($admin)
@@ -308,7 +310,76 @@ class MedicalRecordWorkflowTest extends TestCase
 
         $record = MedicalRecord::query()->firstOrFail();
 
+        $this->assertSame('dewasa', $record->patient_category_at_visit);
         $this->assertNull($record->pediatric_data);
+    }
+
+    public function test_pediatric_record_keeps_its_category_and_data_after_a_patient_profile_change(): void
+    {
+        $patientData = [
+            'nama' => 'Pasien Riwayat Pediatri',
+            'no_rm' => 'RM-PED-HISTORY',
+            'kategori_pasien' => 'anak',
+            'jenis_kelamin' => 'P',
+            'tanggal_lahir' => '2010-04-10',
+        ];
+        $patient = Patient::create($patientData + ['umur' => 16]);
+        $recordData = [
+            'examined_at' => '2026-06-12',
+            'keluhan_utama' => 'Pemeriksaan awal',
+        ];
+
+        $this->actingAs(User::factory()->create())->withoutVite();
+        $this->post(route('records.store', $patient), $recordData + [
+            'pediatric_data' => [
+                'diagnosis_medis' => 'Diagnosis awal',
+                'riwayat_natal' => 'Riwayat kelahiran tercatat',
+                'riwayat_imunisasi' => 'Catatan yang akan dikosongkan',
+            ],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $record = $patient->medicalRecords()->firstOrFail();
+
+        $patientData['kategori_pasien'] = 'dewasa';
+        $this->put(route('patients.update', $patient), $patientData)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->get(route('records.edit', $record))
+            ->assertOk()
+            ->assertSee('Blangko Pediatri')
+            ->assertSee('Diagnosis awal');
+
+        $this->put(route('records.update', $record), $recordData)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $this->assertSame('Diagnosis awal', $record->refresh()->pediatric_data['diagnosis_medis'] ?? null);
+
+        $this->put(route('records.update', $record), $recordData + [
+            'pediatric_data' => [
+                'diagnosis_medis' => 'Diagnosis diperbarui',
+                'riwayat_imunisasi' => null,
+            ],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $record->refresh();
+        $this->assertSame('anak', $record->patient_category_at_visit);
+        $this->assertSame([
+            'diagnosis_medis' => 'Diagnosis diperbarui',
+            'riwayat_natal' => 'Riwayat kelahiran tercatat',
+        ], $record->pediatric_data);
+
+        $this->get(route('records.show', $record))
+            ->assertOk()
+            ->assertSee('Data Pediatri')
+            ->assertSee('Diagnosis diperbarui');
+
+        $pdfView = view('pages.records.pdf', ['record' => $record])->render();
+        $this->assertStringContainsString('Anak-anak', $pdfView);
+        $this->assertStringContainsString('Diagnosis diperbarui', $pdfView);
+
+        $this->get(route('records.pdf', $record))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_admin_can_remove_all_interventions_when_updating_record(): void
@@ -483,5 +554,4 @@ class MedicalRecordWorkflowTest extends TestCase
             'tinggi_badan' => '170.5',
         ]);
     }
-
 }

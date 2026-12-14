@@ -27,6 +27,7 @@ class MedicalRecordController extends Controller
             'record' => new MedicalRecord([
                 'examined_at' => now()->toDateString(),
                 'patient_age_at_visit' => $patient->ageAt(),
+                'patient_category_at_visit' => $patient->kategori_pasien ?? 'dewasa',
                 'rencana_intervensi' => [''],
             ]),
             'interventionRows' => $this->defaultInterventionRows(),

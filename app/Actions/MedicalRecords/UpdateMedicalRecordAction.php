@@ -24,8 +24,9 @@ class UpdateMedicalRecordAction
         $replacedFiles = [];
 
         try {
-            DB::transaction(function () use ($request, $record, &$storedFiles, &$replacedFiles): void {
-                $payload = $this->payloadBuilder->execute($request, $record->patient);
+            $record = DB::transaction(function () use ($request, $record, &$storedFiles, &$replacedFiles): MedicalRecord {
+                $record = MedicalRecord::query()->lockForUpdate()->findOrFail($record->getKey());
+                $payload = $this->payloadBuilder->execute($request, $record->patient, $record);
 
                 if ($request->hasFile('file_penunjang')) {
                     $payload['file_penunjang'] = $this->files->storeSupportingDocument($request->file('file_penunjang'));
@@ -38,6 +39,8 @@ class UpdateMedicalRecordAction
 
                 $record->update($payload);
                 $this->syncInterventions->execute($request, $record, $storedFiles, $replacedFiles);
+
+                return $record;
             });
         } catch (Throwable $exception) {
             foreach ($storedFiles as $path) {

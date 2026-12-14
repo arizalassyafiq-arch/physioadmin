@@ -1,6 +1,7 @@
 <x-layouts.app :title="'Detail Rekam Medis | PhysioAdmin'" :header="'Detail Rekam Medis'">
     @php
-        $isPediatric = ($record->patient->kategori_pasien ?? 'dewasa') === 'anak';
+        $categoryAtVisit = $record->categoryAtVisit();
+        $isPediatric = $categoryAtVisit === 'anak';
         $pediatricData = $record->pediatric_data ?? [];
         $consciousnessLabels = [
             'compos_mentis' => 'Compos mentis',
@@ -35,7 +36,7 @@
                 <div class="mt-5 grid gap-4 sm:grid-cols-2">
                     <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">Nama</p><p class="mt-2 font-semibold text-slate-900">{{ $record->patient->nama }}</p></div>
                     <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">No. RM</p><p class="mt-2 font-semibold text-slate-900">{{ $record->patient->no_rm }}</p></div>
-                    <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">Kategori Pasien</p><p class="mt-2 font-semibold text-slate-900">{{ $record->patient->categoryLabel() }}</p></div>
+                    <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">Kategori Pasien</p><p class="mt-2 font-semibold text-slate-900">{{ $record->patient->categoryLabel($categoryAtVisit) }}</p></div>
                     <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">Jenis Kelamin</p><p class="mt-2 font-semibold text-slate-900">{{ $record->patient->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</p></div>
                     <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">Umur Saat Pemeriksaan</p><p class="mt-2 font-semibold text-slate-900">{{ $record->patient_age_at_visit ?? $record->patient->umur }} tahun</p></div>
                     <div><p class="text-xs uppercase tracking-[0.2em] text-slate-400">Jadwal Terapis</p><p class="mt-2 font-semibold text-slate-900">{{ $record->jadwal_terapis ?: '-' }}</p></div>

@@ -79,7 +79,7 @@
                     </div>
                     <div>
                         <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Kategori Pasien</p>
-                        <p class="mt-2 font-semibold text-slate-900">{{ $patient->categoryLabel() }}</p>
+                        <p class="mt-2 font-semibold text-slate-900">{{ $patient->categoryLabel($categoryAtVisit) }}</p>
                     </div>
                     <div>
                         <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Jenis Kelamin</p>

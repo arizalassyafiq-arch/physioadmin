@@ -16,7 +16,8 @@
 </head>
 <body>
     @php
-        $isPediatric = ($record->patient->kategori_pasien ?? 'dewasa') === 'anak';
+        $categoryAtVisit = $record->categoryAtVisit();
+        $isPediatric = $categoryAtVisit === 'anak';
         $pediatricData = $record->pediatric_data ?? [];
         $consciousnessLabels = [
             'compos_mentis' => 'Compos mentis',
@@ -47,7 +48,7 @@
         <table class="data-table">
             <tr><td class="label">Nama</td><td>{{ $record->patient->nama }}</td></tr>
             <tr><td class="label">No. RM</td><td>{{ $record->patient->no_rm }}</td></tr>
-            <tr><td class="label">Kategori Pasien</td><td>{{ $record->patient->categoryLabel() }}</td></tr>
+            <tr><td class="label">Kategori Pasien</td><td>{{ $record->patient->categoryLabel($categoryAtVisit) }}</td></tr>
             <tr><td class="label">Jenis Kelamin</td><td>{{ $record->patient->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</td></tr>
             <tr><td class="label">Tanggal Lahir</td><td>{{ $record->patient->tanggal_lahir->translatedFormat('d F Y') }}</td></tr>
             <tr><td class="label">Tanggal Pemeriksaan</td><td>{{ optional($record->examined_at)->translatedFormat('d F Y') ?? '-' }}</td></tr>

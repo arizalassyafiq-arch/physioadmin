@@ -3,6 +3,7 @@
 namespace App\Actions\MedicalRecords;
 
 use App\Http\Requests\MedicalRecordRequest;
+use App\Models\MedicalRecord;
 use App\Models\Patient;
 
 class BuildMedicalRecordPayload
@@ -26,18 +27,26 @@ class BuildMedicalRecordPayload
         'fisioterapis',
     ];
 
-    public function execute(MedicalRecordRequest $request, Patient $patient): array
-    {
-        $payload = $request->safe()->except(['file_penunjang', 'interventions']);
+    public function execute(
+        MedicalRecordRequest $request,
+        Patient $patient,
+        ?MedicalRecord $record = null,
+    ): array {
+        $payload = $request->safe()->except(['file_penunjang', 'interventions', 'pediatric_data']);
         $payload['patient_age_at_visit'] = $patient->ageAt($payload['examined_at']);
+        $payload['patient_category_at_visit'] = $record?->categoryAtVisit() ?? $patient->kategori_pasien ?? 'dewasa';
         $payload['rencana_intervensi'] = collect($request->input('rencana_intervensi', []))
             ->map(fn ($value) => trim((string) $value))
             ->filter()
             ->values()
             ->all();
-        $payload['pediatric_data'] = $patient->kategori_pasien === 'anak'
-            ? $this->cleanPediatricData($request->input('pediatric_data', []))
-            : null;
+
+        $pediatricData = $request->validated('pediatric_data');
+        if ($payload['patient_category_at_visit'] === 'anak' && is_array($pediatricData)) {
+            $payload['pediatric_data'] = $this->cleanPediatricData(
+                array_replace($record?->pediatric_data ?? [], $pediatricData)
+            );
+        }
 
         return $payload;
     }
